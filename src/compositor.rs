@@ -214,6 +214,7 @@ impl Compositor {
         ripple: Option<Ripple>,
         out_buf: &mut [u8],
     ) {
+        assert_eq!(out_buf.len(), self.out_w * self.out_h * 3);
         out_buf.copy_from_slice(&self.backdrop_with_shadow);
 
         let crop_w = ((src_w as f64) / cam.zoom).max(2.0);

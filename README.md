@@ -5,7 +5,7 @@
 [![Release](https://img.shields.io/github/v/release/rm-rf-enjoyer163/velvet-cast?color=111111&label=release)](https://github.com/rm-rf-enjoyer163/velvet-cast/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-111111.svg)](LICENSE)
 
-**Free, open-source Screen Studio alternative rewritten in Rust — single native binary (~1.5 MB), zero Python, zero Electron, zero watermarks, \$0/mo.**
+**Free, open-source Screen Studio alternative rewritten in Rust — single native binary, zero Python, zero Electron, zero watermarks, $0/mo.**
 
 Record or drop any screen capture, apply critically-damped **spring-physics auto-zoom** on clicks, wrap it in a monochrome studio backdrop with SDF-antialiased rounded corners and soft shadows, and export **60fps H.264 MP4** across all CPU cores via `rayon`.
 
@@ -60,6 +60,14 @@ Benchmark multi-core 1080p compositing throughput on your CPU:
 ```bash
 velvet-cast benchmark --frames 120
 ```
+
+Measured 1920×1080 compositing throughput (`velvet-cast benchmark`, full RGB24 bilinear crop/scale + SDF rounded mask + specular bezel + click ripple) on standard GitHub Actions runners:
+
+| Runner | Threads | 1080p Compositing Speed | vs. 60fps Real-Time |
+| --- | --- | --- | --- |
+| macOS (`aarch64` Apple Silicon) | 3 | **155.6 fps** | 2.6× real-time |
+| Windows (`x86_64`) | 4 | **100.1 fps** | 1.7× real-time |
+| Linux (`x86_64`) | 4 | **90.0 fps** | 1.5× real-time |
 
 ## Render Options
 
