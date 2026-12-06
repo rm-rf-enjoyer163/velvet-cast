@@ -1,0 +1,23 @@
+[package]
+name = "velvet-cast"
+version = "2.0.0"
+edition = "2021"
+description = "Free, open-source Screen Studio alternative in Rust — spring-physics click zoom, multi-core studio framing, and 60fps H.264 export."
+license = "MIT"
+repository = "https://github.com/rm-rf-enjoyer163/velvet-cast"
+homepage = "https://rm-rf-enjoyer163.github.io/velvet-cast/"
+keywords = ["screen-recorder", "screen-studio", "ffmpeg", "auto-zoom", "video"]
+categories = ["command-line-utilities", "multimedia::video"]
+
+[dependencies]
+clap = { version = "4.5", features = ["derive"] }
+ctrlc = "3.4"
+rayon = "1.10"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true

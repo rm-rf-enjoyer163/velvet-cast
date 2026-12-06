@@ -1,0 +1,59 @@
+name: Release Binaries
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            artifact: velvet-cast-windows-x86_64.exe
+            bin: target/release/velvet-cast.exe
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            artifact: velvet-cast-linux-x86_64.tar.gz
+            bin: target/release/velvet-cast
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            artifact: velvet-cast-macos-aarch64.tar.gz
+            bin: target/release/velvet-cast
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Build stripped LTO release binary
+        run: cargo build --release
+
+      - name: Package Windows executable
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Copy-Item ${{ matrix.bin }} ${{ matrix.artifact }}
+
+      - name: Package Unix tarball
+        if: runner.os != 'Windows'
+        run: tar -czf ${{ matrix.artifact }} -C target/release velvet-cast
+
+      - name: Upload to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "${{ github.ref_name }}" >/dev/null 2>&1; then
+            gh release upload "${{ github.ref_name }}" "${{ matrix.artifact }}" --clobber
+          else
+            gh release create "${{ github.ref_name }}" "${{ matrix.artifact }}" \
+              --title "${{ github.ref_name }} — Native Rust Release" \
+              --generate-notes
+          fi
+        shell: bash
