@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>velvet-cast — Free Open-Source Screen Studio Alternative</title>
+<style>
+  :root {
+    --bg: #040405;
+    --panel: #0B0B0D;
+    --panel-2: #121215;
+    --border: rgba(255, 255, 255, 0.11);
+    --border-bright: rgba(255, 255, 255, 0.28);
+    --text: #FFFFFF;
+    --text-soft: #E4E4E7;
+    --text-dim: #A1A1AA;
+    --text-muted: #71717A;
+    --font-sans: 'Segoe UI Variable Display', 'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif;
+    --font-mono: 'Cascadia Code', 'JetBrains Mono', 'Consolas', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    background-image:
+      radial-gradient(circle at 50% -15%, rgba(255,255,255,0.08), transparent 52%),
+      radial-gradient(rgba(255,255,255,0.065) 1px, transparent 1px);
+    background-size: 100% 100%, 32px 32px;
+  }
+
+  header {
+    height: 62px;
+    padding: 0 26px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(5, 5, 6, 0.88);
+    backdrop-filter: blur(14px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: var(--font-mono);
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .rec-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    box-shadow: 0 0 12px rgba(255,255,255,0.8);
+  }
+  .rec-dot.recording {
+    background: #FFFFFF;
+    animation: pulse 0.9s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.45); opacity: 0.4; }
+  }
+
+  .pill-tag {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    letter-spacing: 0.06em;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .btn {
+    padding: 8px 15px;
+    border-radius: 999px;
+    border: 1px solid var(--border-bright);
+    background: var(--panel-2);
+    color: #FFFFFF;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .btn:hover { background: rgba(255,255,255,0.12); }
+  .btn.solid {
+    background: #FFFFFF;
+    color: #050506;
+    border-color: #FFFFFF;
+    font-weight: 700;
+  }
+  .btn.solid:hover { opacity: 0.9; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  main {
+    max-width: 1500px;
+    margin: 0 auto;
+    padding: 22px 26px 36px;
+    display: grid;
+    grid-template-columns: 356px 1fr;
+    gap: 22px;
+    align-items: start;
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-top-color: rgba(255,255,255,0.2);
+    border-radius: 18px;
+    overflow: hidden;
+  }
+
+  .sec {
+    padding: 16px 18px;
+    border-bottom: 1px solid var(--border);
+  }
+  .sec:last-child { border-bottom: none; }
+
+  .sec-head {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+  }
+
+  .source-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .choice-btn {
+    padding: 10px 10px;
+    border-radius: 11px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text-soft);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+  }
+  .choice-btn:hover { border-color: var(--border-bright); }
+  .choice-btn.active {
+    background: #FFFFFF;
+    color: #050506;
+    border-color: #FFFFFF;
+  }
+
+  .bg-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .bg-swatch {
+    height: 36px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    cursor: pointer;
+    position: relative;
+  }
+  .bg-swatch.active {
+    border-color: #FFFFFF;
+    box-shadow: 0 0 0 2px rgba(255,255,255,0.3);
+  }
+
+  .slider-row { margin-bottom: 11px; }
+  .slider-row:last-child { margin-bottom: 0; }
+  .slider-lbl {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--text-dim);
+    margin-bottom: 4px;
+  }
+  .slider-lbl strong { color: #FFFFFF; }
+  input[type="range"] { width: 100%; accent-color: #FFFFFF; cursor: pointer; }
+
+  .toggle-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 13px;
+    color: var(--text-soft);
+  }
+  .toggle-row input { width: 15px; height: 15px; accent-color: #FFFFFF; cursor: pointer; }
+
+  /* Right Stage */
+  .stage-col {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .stage-bar {
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .hint-pill {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+  .hint-pill strong { color: #FFFFFF; }
+
+  .canvas-host {
+    padding: 18px;
+    background: #030304;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #stage-canvas {
+    width: 100%;
+    max-width: 1040px;
+    aspect-ratio: 16 / 9;
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.12);
+    cursor: crosshair;
+    display: block;
+    background: #040405;
+  }
+
+  /* Timeline Panel */
+  .timeline-box {
+    padding: 16px 20px;
+  }
+
+  .transport-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .time-code {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: #FFFFFF;
+    min-width: 118px;
+  }
+
+  .timeline-track {
+    position: relative;
+    height: 46px;
+    border-radius: 12px;
+    background: #050507;
+    border: 1px solid var(--border);
+    overflow: hidden;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .kf-block {
+    position: absolute;
+    top: 7px;
+    height: 30px;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.18);
+    border: 1px solid rgba(255,255,255,0.65);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 8px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: #FFFFFF;
+    font-weight: 700;
+    cursor: pointer;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .kf-block:hover {
+    background: rgba(255,255,255,0.3);
+  }
+
+  #playhead {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: #FFFFFF;
+    box-shadow: 0 0 10px #FFFFFF;
+    pointer-events: none;
+  }
+
+  .status-bar {
+    margin-top: 10px;
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--text-dim);
+  }
+
+  @media (max-width: 1060px) {
+    main { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="rec-dot" id="rec-dot"></span>
+    <span>velvet-cast</span>
+    <span class="pill-tag">OPEN-SOURCE SCREEN STUDIO · FREE · NO WATERMARK</span>
+  </div>
+  <div class="header-actions">
+    <button class="btn" id="btn-export-json">Export Keyframes JSON</button>
+    <button class="btn solid" id="btn-export-video">Export 60fps Video</button>
+    <a class="btn" href="https://github.com/rm-rf-enjoyer163/velvet-cast" target="_blank" rel="noreferrer">GitHub ↗</a>
+  </div>
+</header>
+
+<main>
+  <!-- LEFT CONTROLS -->
+  <aside class="panel">
+    <div class="sec">
+      <div class="sec-head"><span>1. Capture Source</span><span id="src-badge">DEMO MODE</span></div>
+      <div class="source-grid">
+        <button class="choice-btn solid" id="btn-record" style="background:#FFFFFF;color:#050506;border-color:#FFFFFF;">● Record Screen</button>
+        <button class="choice-btn" id="btn-upload">Upload MP4/WebM</button>
+      </div>
+      <button class="choice-btn active" id="btn-demo" style="width:100%;">Load Interactive 60fps Demo</button>
+      <input type="file" id="file-video" accept="video/*" hidden />
+    </div>
+
+    <div class="sec">
+      <div class="sec-head"><span>2. Studio Backdrop</span><span id="bg-label">Obsidian</span></div>
+      <div class="bg-grid" id="bg-grid">
+        <button class="bg-swatch active" data-bg="obsidian" title="Obsidian" style="background:radial-gradient(circle at 50% 20%, #27272A, #040405)"></button>
+        <button class="bg-swatch" data-bg="grid" title="Dot Grid" style="background:radial-gradient(#52525B 1px, #09090B 1px); background-size:8px 8px"></button>
+        <button class="bg-swatch" data-bg="slate" title="Brushed Slate" style="background:linear-gradient(135deg, #3F3F46, #09090B)"></button>
+        <button class="bg-swatch" data-bg="white" title="Studio White" style="background:linear-gradient(135deg, #FFFFFF, #D4D4D8)"></button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head"><span>3. Spring Camera Physics</span><span>60fps</span></div>
+      <div class="slider-row">
+        <div class="slider-lbl"><span>Default Click Zoom</span><strong id="val-zoom">2.1×</strong></div>
+        <input type="range" id="sl-zoom" min="1.3" max="3.0" step="0.1" value="2.1" />
+      </div>
+      <div class="slider-row">
+        <div class="slider-lbl"><span>Spring Snappiness</span><strong id="val-stiff">105</strong></div>
+        <input type="range" id="sl-stiff" min="45" max="200" step="5" value="105" />
+      </div>
+      <div class="slider-row">
+        <div class="slider-lbl"><span>Zoom Hold Duration</span><strong id="val-hold">2.2s</strong></div>
+        <input type="range" id="sl-hold" min="0.8" max="4.5" step="0.1" value="2.2" />
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head"><span>4. Window Framing</span><span>Studio Polish</span></div>
+      <div class="slider-row">
+        <div class="slider-lbl"><span>Outer Padding</span><strong id="val-pad">76px</strong></div>
+        <input type="range" id="sl-pad" min="0" max="150" value="76" />
+      </div>
+      <div class="slider-row">
+        <div class="slider-lbl"><span>Corner Radius</span><strong id="val-rad">22px</strong></div>
+        <input type="range" id="sl-rad" min="0" max="38" value="22" />
+      </div>
+      <div class="slider-row">
+        <div class="slider-lbl"><span>Drop Shadow</span><strong id="val-shad">48px</strong></div>
+        <input type="range" id="sl-shad" min="0" max="80" value="48" />
+      </div>
+      <div class="toggle-row" style="margin-top:12px;">
+        <label for="opt-ripple">Click Ripple Rings</label>
+        <input type="checkbox" id="opt-ripple" checked />
+      </div>
+      <div class="toggle-row">
+        <label for="opt-bezel">Specular Glass Bezel</label>
+        <input type="checkbox" id="opt-bezel" checked />
+      </div>
+    </div>
+  </aside>
+
+  <!-- RIGHT LIVE CANVAS + KEYFRAME TIMELINE -->
+  <section class="stage-col">
+    <div class="panel">
+      <div class="stage-bar">
+        <span class="hint-pill"><strong>Tip:</strong> Click anywhere on the preview to drop a spring zoom keyframe at the current time.</span>
+        <span class="hint-pill" id="cam-readout">Zoom: <strong>1.00×</strong> · Focus: <strong>50%, 50%</strong></span>
+      </div>
+      <div class="canvas-host">
+        <canvas id="stage-canvas" width="1280" height="720"></canvas>
+      </div>
+    </div>
+
+    <div class="panel timeline-box">
+      <div class="transport-row">
+        <button class="btn solid" id="btn-play" style="min-width:92px;justify-content:center;">Pause</button>
+        <span class="time-code" id="time-code">00.00 / 09.00s</span>
+        <button class="btn" id="btn-add-kf">+ Zoom Here</button>
+        <button class="btn" id="btn-clear-kfs">Clear Zooms</button>
+      </div>
+      <div class="timeline-track" id="timeline-track">
+        <div id="playhead"></div>
+      </div>
+      <div class="status-bar">
+        <span id="status-msg">100% local in-browser · Zero uploads · Zero watermarks · Click a zoom pill to remove it.</span>
+        <span id="kf-count">3 zoom keyframes</span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  const W = 1280, H = 720;
+  const stage = document.getElementById("stage-canvas");
+  const ctx = stage.getContext("2d");
+  const el = (id) => document.getElementById(id);
+
+  // Offscreen source buffer (draws either interactive synthetic IDE demo OR user's real video)
+  const srcCanvas = document.createElement("canvas");
+  srcCanvas.width = W;
+  srcCanvas.height = H;
+  const srcCtx = srcCanvas.getContext("2d");
+
+  const userVideo = document.createElement("video");
+  userVideo.muted = true;
+  userVideo.playsInline = true;
+  userVideo.loop = true;
+
+  let mode = "demo"; // 'demo' | 'video'
+  let duration = 9.0;
+  let playTime = 0.0;
+  let isPlaying = true;
+  let bgStyle = "obsidian";
+  let mediaRecorder = null;
+  let screenStream = null;
+
+  let keyframes = [
+    { id: 1, start: 1.0, end: 3.3, x: 0.28, y: 0.34, zoom: 2.15 },
+    { id: 2, start: 4.1, end: 6.4, x: 0.74, y: 0.52, zoom: 2.1 },
+    { id: 3, start: 7.0, end: 8.5, x: 0.50, y: 0.78, zoom: 1.85 },
+  ];
+  let nextKfId = 10;
+
+  // Critically-damped spring state
+  const cam = { x: 0.5, y: 0.5, zoom: 1.0, vx: 0, vy: 0, vz: 0 };
+
+  function stepSpring(dt) {
+    const stiff = Number(el("sl-stiff").value);
+    const damp = 2 * Math.sqrt(stiff) * 0.96;
+
+    let tx = 0.5, ty = 0.5, tz = 1.0;
+    for (const kf of keyframes) {
+      if (playTime >= kf.start && playTime <= kf.end) {
+        tx = kf.x; ty = kf.y; tz = kf.zoom;
+        break;
+      }
+    }
+
+    const sub = Math.max(1, Math.ceil(dt / (1 / 120)));
+    const h = dt / sub;
+    for (let i = 0; i < sub; i++) {
+      cam.vx += ((tx - cam.x) * stiff - cam.vx * damp) * h;
+      cam.vy += ((ty - cam.y) * stiff - cam.vy * damp) * h;
+      cam.vz += ((tz - cam.zoom) * stiff - cam.vz * damp) * h;
+      cam.x += cam.vx * h;
+      cam.y += cam.vy * h;
+      cam.zoom = Math.max(1.0, cam.zoom + cam.vz * h);
+    }
+
+    const half = 0.5 / cam.zoom;
+    cam.x = Math.max(half, Math.min(1 - half, cam.x));
+    cam.y = Math.max(half, Math.min(1 - half, cam.y));
+  }
+
+  // ---------- Synthetic 60fps IDE Screen Recording Demo ----------
+  function drawSyntheticDemo(t) {
+    const c = srcCtx;
+    c.fillStyle = "#09090B";
+    c.fillRect(0, 0, W, H);
+
+    // Top macOS/IDE bar
+    c.fillStyle = "#121215";
+    c.fillRect(0, 0, W, 44);
+    c.strokeStyle = "rgba(255,255,255,0.08)";
+    c.beginPath(); c.moveTo(0, 44); c.lineTo(W, 44); c.stroke();
+
+    // Minimal monochrome window dots
+    [22, 42, 62].forEach((dx, i) => {
+      c.beginPath(); c.arc(dx, 22, 5.5, 0, Math.PI * 2);
+      c.fillStyle = i === 0 ? "#FFFFFF" : "rgba(255,255,255,0.22)";
+      c.fill();
+    });
+
+    c.fillStyle = "#A1A1AA";
+    c.font = "600 13px 'Cascadia Code', monospace";
+    c.fillText("velvet-cast — workspace/src/camera.ts", 490, 27);
+
+    // Left sidebar file tree
+    c.fillStyle = "#0D0D10";
+    c.fillRect(0, 44, 230, H - 44);
+    c.strokeStyle = "rgba(255,255,255,0.07)";
+    c.beginPath(); c.moveTo(230, 44); c.lineTo(230, H); c.stroke();
+
+    const files = ["▾ src/", "   spring.ts", "   recorder.ts", "   renderer.ts", "▾ docs/", "   index.html", "   package.json"];
+    files.forEach((f, i) => {
+      const fy = 82 + i * 32;
+      if (i === 1) {
+        c.fillStyle = "rgba(255,255,255,0.1)";
+        c.fillRect(10, fy - 19, 210, 26);
+      }
+      c.fillStyle = i === 1 ? "#FFFFFF" : "#71717A";
+      c.font = "14px 'Cascadia Code', monospace";
+      c.fillText(f, 22, fy);
+    });
+
+    // Code pane (left-center)
+    const lines = [
+      "export function stepSpring(cur: number, target: number, dt: number) {",
+      "  const stiffness = 105;",
+      "  const damping = 2 * Math.sqrt(stiffness) * 0.96;",
+      "  const accel = (target - cur) * stiffness - velocity * damping;",
+      "  velocity += accel * dt;",
+      "  return cur + velocity * dt;",
+      "}",
+      "",
+      "// Auto-zoom focus triggers cleanly on every recorded click",
+      "camera.zoomTo({ x: click.x, y: click.y, scale: 2.15 });",
+    ];
+    const typedLimit = Math.floor((t / duration) * 440) + 120;
+    let count = 0;
+    lines.forEach((ln, i) => {
+      const ly = 104 + i * 34;
+      c.fillStyle = "#3F3F46";
+      c.font = "14px 'Cascadia Code', monospace";
+      c.fillText(String(i + 1).padStart(2, " "), 258, ly);
+
+      const shown = ln.slice(0, Math.max(0, typedLimit - count));
+      count += ln.length;
+      c.fillStyle = i === 9 ? "#FFFFFF" : i === 8 ? "#71717A" : "#D4D4D8";
+      c.font = (i === 0 || i === 9 ? "700 " : "") + "15px 'Cascadia Code', monospace";
+      c.fillText(shown, 298, ly);
+    });
+
+    // Right inspector preview card inside demo
+    c.fillStyle = "#111114";
+    c.strokeStyle = "rgba(255,255,255,0.14)";
+    c.lineWidth = 1.5;
+    c.beginPath();
+    c.roundRect(845, 220, 390, 240, 14);
+    c.fill();
+    c.stroke();
+
+    c.fillStyle = "#FFFFFF";
+    c.font = "700 18px 'Segoe UI', sans-serif";
+    c.fillText("Spring Camera Telemetry", 872, 260);
+    c.fillStyle = "#A1A1AA";
+    c.font = "13px 'Cascadia Code', monospace";
+    c.fillText("framerate:  60 fps locked", 872, 298);
+    c.fillText("watermark:  none (MIT)", 872, 326);
+    c.fillText("cost:       $0 / month", 872, 354);
+
+    // Highlight button that gets clicked at t=4.2s
+    const btnActive = t >= 4.1 && t <= 6.3;
+    c.fillStyle = btnActive ? "#FFFFFF" : "rgba(255,255,255,0.1)";
+    c.beginPath();
+    c.roundRect(872, 384, 336, 46, 10);
+    c.fill();
+    c.fillStyle = btnActive ? "#050506" : "#FFFFFF";
+    c.font = "700 14px 'Cascadia Code', monospace";
+    c.fillText(btnActive ? "✓ Exported 60fps MP4 (0ms lag)" : "Export 60fps Studio MP4", 914, 412);
+
+    // Bottom terminal bar
+    c.fillStyle = "#060608";
+    c.fillRect(230, 520, W - 230, 200);
+    c.strokeStyle = "rgba(255,255,255,0.08)";
+    c.beginPath(); c.moveTo(230, 520); c.lineTo(W, 520); c.stroke();
+    c.fillStyle = "#71717A";
+    c.font = "13px 'Cascadia Code', monospace";
+    c.fillText("TERMINAL · velvet-cast", 258, 550);
+    c.fillStyle = "#E4E4E7";
+    c.font = "15px 'Cascadia Code', monospace";
+    c.fillText("$ velvet-cast render capture.mp4 --events clicks.json --background obsidian", 258, 586);
+    if (t > 6.8) {
+      c.fillStyle = "#FFFFFF";
+      c.fillText("✓ Rendered 540 frames @ 60fps -> polished.mp4 (H.264 High · BT.709)", 258, 622);
+    }
+
+    // Smooth demo cursor gliding between the 3 click points
+    let mx = 0.28, my = 0.34;
+    if (t < 3.5) {
+      mx = 0.28 + Math.sin(t * 1.1) * 0.03;
+      my = 0.34 + Math.cos(t * 0.9) * 0.02;
+    } else if (t < 6.5) {
+      const p = Math.min(1, (t - 3.5) / 0.65);
+      const e = 1 - Math.pow(1 - p, 3);
+      mx = 0.28 + (0.74 - 0.28) * e;
+      my = 0.34 + (0.52 - 0.34) * e;
+    } else {
+      const p = Math.min(1, (t - 6.5) / 0.55);
+      const e = 1 - Math.pow(1 - p, 3);
+      mx = 0.74 + (0.50 - 0.74) * e;
+      my = 0.52 + (0.78 - 0.52) * e;
+    }
+
+    const px = mx * W, py = my * H;
+    c.save();
+    c.translate(px, py);
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.lineTo(0, 22);
+    c.lineTo(6, 17);
+    c.lineTo(11, 26);
+    c.lineTo(15, 24);
+    c.lineTo(10, 15);
+    c.lineTo(17, 15);
+    c.closePath();
+    c.fillStyle = "#FFFFFF";
+    c.shadowColor = "rgba(0,0,0,0.85)";
+    c.shadowBlur = 8;
+    c.fill();
+    c.strokeStyle = "#050506";
+    c.lineWidth = 1.6;
+    c.stroke();
+    c.restore();
+  }
+
+  function drawBackdrop() {
+    if (bgStyle === "white") {
+      const g = ctx.createLinearGradient(0, 0, W, H);
+      g.addColorStop(0, "#FAFAFA");
+      g.addColorStop(1, "#D4D4D8");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+      return;
+    }
+    if (bgStyle === "slate") {
+      const g = ctx.createLinearGradient(0, 0, W, H);
+      g.addColorStop(0, "#27272A");
+      g.addColorStop(1, "#070709");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+      return;
+    }
+    ctx.fillStyle = "#040405";
+    ctx.fillRect(0, 0, W, H);
+    const rg = ctx.createRadialGradient(W * 0.5, H * 0.12, 10, W * 0.5, H * 0.12, 760);
+    rg.addColorStop(0, "rgba(255,255,255,0.11)");
+    rg.addColorStop(1, "rgba(4,4,5,0)");
+    ctx.fillStyle = rg;
+    ctx.fillRect(0, 0, W, H);
+
+    if (bgStyle === "grid") {
+      ctx.fillStyle = "rgba(255,255,255,0.11)";
+      for (let y = 18; y < H; y += 28) {
+        for (let x = 18; x < W; x += 28) {
+          ctx.fillRect(x, y, 1.5, 1.5);
+        }
+      }
+    }
+  }
+
+  function renderComposite() {
+    if (mode === "demo") {
+      drawSyntheticDemo(playTime);
+    } else if (userVideo.readyState >= 2) {
+      srcCtx.clearRect(0, 0, W, H);
+      srcCtx.drawImage(userVideo, 0, 0, W, H);
+    }
+
+    drawBackdrop();
+
+    const pad = Number(el("sl-pad").value);
+    const rad = Number(el("sl-rad").value);
+    const shad = Number(el("sl-shad").value);
+    const bezel = el("opt-bezel").checked;
+    const ripples = el("opt-ripple").checked;
+
+    const fw = W - pad * 2;
+    const fh = H - pad * 2;
+    const fx = pad;
+    const fy = pad;
+
+    // Soft studio drop shadow
+    ctx.save();
+    ctx.shadowColor = bgStyle === "white" ? "rgba(0,0,0,0.28)" : "rgba(0,0,0,0.85)";
+    ctx.shadowBlur = shad;
+    ctx.shadowOffsetY = Math.round(shad * 0.25);
+    ctx.fillStyle = "#000000";
+    ctx.beginPath();
+    ctx.roundRect(fx, fy, fw, fh, rad);
+    ctx.fill();
+    ctx.restore();
+
+    // Clipped spring-zoomed video frame
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(fx, fy, fw, fh, rad);
+    ctx.clip();
+
+    const sw = W / cam.zoom;
+    const sh = H / cam.zoom;
+    const sx = Math.max(0, Math.min(W - sw, cam.x * W - sw / 2));
+    const sy = Math.max(0, Math.min(H - sh, cam.y * H - sh / 2));
+
+    ctx.drawImage(srcCanvas, sx, sy, sw, sh, fx, fy, fw, fh);
+
+    // Click ripple overlay synced to keyframe starts
+    if (ripples) {
+      for (const kf of keyframes) {
+        const dt = playTime - kf.start;
+        if (dt >= 0 && dt <= 0.55) {
+          const p = dt / 0.55;
+          const rx = fx + ((kf.x * W - sx) / sw) * fw;
+          const ry = fy + ((kf.y * H - sy) / sh) * fh;
+          ctx.beginPath();
+          ctx.arc(rx, ry, 10 + p * 36, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(255,255,255,${(1 - p) * 0.9})`;
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();
+
+    if (bezel) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(fx, fy, fw, fh, rad);
+      ctx.strokeStyle = bgStyle === "white" ? "rgba(0,0,0,0.16)" : "rgba(255,255,255,0.2)";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Update UI readouts
+    el("time-code").textContent = `${playTime.toFixed(2).padStart(5, "0")} / ${duration.toFixed(2).padStart(5, "0")}s`;
+    el("playhead").style.left = `${(playTime / Math.max(0.1, duration)) * 100}%`;
+    el("cam-readout").innerHTML = `Zoom: <strong>${cam.zoom.toFixed(2)}×</strong> · Focus: <strong>${Math.round(cam.x * 100)}%, ${Math.round(cam.y * 100)}%</strong>`;
+  }
+
+  function rebuildTimeline() {
+    const track = el("timeline-track");
+    track.querySelectorAll(".kf-block").forEach((n) => n.remove());
+    for (const kf of keyframes) {
+      const div = document.createElement("div");
+      div.className = "kf-block";
+      const leftPct = (kf.start / Math.max(0.1, duration)) * 100;
+      const widthPct = Math.max(3, ((kf.end - kf.start) / Math.max(0.1, duration)) * 100);
+      div.style.left = `${leftPct}%`;
+      div.style.width = `${widthPct}%`;
+      div.innerHTML = `<span>${kf.zoom.toFixed(1)}×</span><span>×</span>`;
+      div.title = `Zoom ${kf.zoom.toFixed(1)}x (${kf.start.toFixed(1)}s–${kf.end.toFixed(1)}s) — click to delete`;
+      div.addEventListener("click", (e) => {
+        e.stopPropagation();
+        keyframes = keyframes.filter((k) => k.id !== kf.id);
+        rebuildTimeline();
+      });
+      track.appendChild(div);
+    }
+    el("kf-count").textContent = `${keyframes.length} zoom keyframe${keyframes.length === 1 ? "" : "s"}`;
+  }
+
+  function addKeyframeAt(normX, normY) {
+    const z = Number(el("sl-zoom").value);
+    const hold = Number(el("sl-hold").value);
+    const start = Math.max(0, playTime);
+    const end = Math.min(duration, start + hold);
+    keyframes.push({ id: nextKfId++, start, end, x: normX, y: normY, zoom: z });
+    keyframes.sort((a, b) => a.start - b.start);
+    rebuildTimeline();
+    el("status-msg").textContent = `Added ${z.toFixed(1)}× zoom at ${start.toFixed(2)}s (${Math.round(normX * 100)}%, ${Math.round(normY * 100)}%).`;
+  }
+
+  // Click canvas to place zoom focus
+  stage.addEventListener("click", (e) => {
+    const rect = stage.getBoundingClientRect();
+    const nx = Math.max(0.05, Math.min(0.95, (e.clientX - rect.left) / rect.width));
+    const ny = Math.max(0.05, Math.min(0.95, (e.clientY - rect.top) / rect.height));
+    addKeyframeAt(nx, ny);
+  });
+
+  // Timeline scrubbing
+  el("timeline-track").addEventListener("click", (e) => {
+    const rect = el("timeline-track").getBoundingClientRect();
+    const frac = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    playTime = frac * duration;
+    if (mode === "video" && userVideo.duration) userVideo.currentTime = playTime;
+  });
+
+  // Buttons & sliders
+  el("btn-play").addEventListener("click", () => {
+    isPlaying = !isPlaying;
+    el("btn-play").textContent = isPlaying ? "Pause" : "Play";
+    if (mode === "video") {
+      if (isPlaying) userVideo.play().catch(() => {});
+      else userVideo.pause();
+    }
+  });
+
+  el("btn-add-kf").addEventListener("click", () => addKeyframeAt(0.5, 0.5));
+  el("btn-clear-kfs").addEventListener("click", () => { keyframes = []; rebuildTimeline(); });
+
+  el("btn-demo").addEventListener("click", () => {
+    mode = "demo";
+    duration = 9.0;
+    playTime = 0;
+    el("src-badge").textContent = "DEMO MODE";
+    el("btn-demo").classList.add("active");
+    rebuildTimeline();
+  });
+
+  el("btn-upload").addEventListener("click", () => el("file-video").click());
+  el("file-video").addEventListener("change", (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const url = URL.createObjectURL(f);
+    userVideo.src = url;
+    userVideo.onloadedmetadata = () => {
+      mode = "video";
+      duration = userVideo.duration || 10;
+      playTime = 0;
+      keyframes = [];
+      rebuildTimeline();
+      userVideo.play().catch(() => {});
+      el("src-badge").textContent = f.name.slice(0, 18);
+      el("btn-demo").classList.remove("active");
+      el("status-msg").textContent = `Loaded ${f.name} (${duration.toFixed(1)}s) — click anywhere on the canvas to drop spring zooms!`;
+    };
+  });
+
+  // Real Browser Screen Capture (getDisplayMedia)
+  el("btn-record").addEventListener("click", async () => {
+    if (screenStream) {
+      screenStream.getTracks().forEach((t) => t.stop());
+      screenStream = null;
+      return;
+    }
+    try {
+      screenStream = await navigator.mediaDevices.getDisplayMedia({
+        video: { frameRate: 60 },
+        audio: false,
+      });
+      const chunks = [];
+      const rec = new MediaRecorder(screenStream, { mimeType: "video/webm;codecs=vp9" });
+      rec.ondataavailable = (ev) => { if (ev.data.size) chunks.push(ev.data); };
+      rec.onstop = () => {
+        const blob = new Blob(chunks, { type: "video/webm" });
+        userVideo.src = URL.createObjectURL(blob);
+        userVideo.onloadedmetadata = () => {
+          mode = "video";
+          duration = Number.isFinite(userVideo.duration) && userVideo.duration > 0 ? userVideo.duration : 10;
+          playTime = 0;
+          keyframes = [];
+          rebuildTimeline();
+          userVideo.play().catch(() => {});
+          el("src-badge").textContent = "RECORDED CLIP";
+          el("btn-record").textContent = "● Record Screen";
+          el("rec-dot").classList.remove("recording");
+          el("status-msg").textContent = "Screen capture ready! Click on the canvas to place spring zoom keyframes, then Export.";
+        };
+        screenStream = null;
+      };
+      screenStream.getVideoTracks()[0].onended = () => { if (rec.state !== "inactive") rec.stop(); };
+      rec.start();
+      el("btn-record").textContent = "■ Stop Recording";
+      el("rec-dot").classList.add("recording");
+      el("status-msg").textContent = "Recording screen live... Click 'Stop Recording' or browser stop button when done.";
+    } catch (err) {
+      el("status-msg").textContent = `Screen capture canceled or unavailable (${err.message}).`;
+    }
+  });
+
+  // Export 60fps WebM right in browser
+  el("btn-export-video").addEventListener("click", () => {
+    const btn = el("btn-export-video");
+    btn.disabled = true;
+    btn.textContent = "Rendering...";
+    playTime = 0;
+    isPlaying = true;
+    if (mode === "video") {
+      userVideo.currentTime = 0;
+      userVideo.play().catch(() => {});
+    }
+    const stream = stage.captureStream(60);
+    const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp9") ? "video/webm;codecs=vp9" : "video/webm";
+    mediaRecorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 10_000_000 });
+    const chunks = [];
+    mediaRecorder.ondataavailable = (ev) => { if (ev.data.size) chunks.push(ev.data); };
+    mediaRecorder.onstop = () => {
+      const blob = new Blob(chunks, { type: "video/webm" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "velvet-cast-60fps.webm";
+      a.click();
+      btn.disabled = false;
+      btn.textContent = "Export 60fps Video";
+      el("status-msg").textContent = "Exported velvet-cast-60fps.webm (60fps, zero watermark)!";
+    };
+    mediaRecorder.start();
+    el("status-msg").textContent = `Recording live ${duration.toFixed(1)}s 60fps render...`;
+    setTimeout(() => {
+      if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
+    }, Math.round(duration * 1000) + 120);
+  });
+
+  el("btn-export-json").addEventListener("click", () => {
+    const data = {
+      keyframes: keyframes.map(({ start, end, x, y, zoom }) => ({
+        start: Number(start.toFixed(3)),
+        end: Number(end.toFixed(3)),
+        x: Number(x.toFixed(4)),
+        y: Number(y.toFixed(4)),
+        zoom: Number(zoom.toFixed(2)),
+      })),
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "velvet-keyframes.json";
+    a.click();
+  });
+
+  document.querySelectorAll(".bg-swatch").forEach((b) =>
+    b.addEventListener("click", () => {
+      bgStyle = b.dataset.bg;
+      document.querySelectorAll(".bg-swatch").forEach((x) => x.classList.toggle("active", x === b));
+      el("bg-label").textContent = b.title;
+    })
+  );
+
+  ["sl-zoom", "sl-stiff", "sl-hold", "sl-pad", "sl-rad", "sl-shad"].forEach((id) => {
+    el(id).addEventListener("input", () => {
+      el("val-zoom").textContent = `${Number(el("sl-zoom").value).toFixed(1)}×`;
+      el("val-stiff").textContent = el("sl-stiff").value;
+      el("val-hold").textContent = `${Number(el("sl-hold").value).toFixed(1)}s`;
+      el("val-pad").textContent = `${el("sl-pad").value}px`;
+      el("val-rad").textContent = `${el("sl-rad").value}px`;
+      el("val-shad").textContent = `${el("sl-shad").value}px`;
+    });
+  });
+
+  // Expose deterministic time stepper for screenshot/GIF capture
+  window.seekDemo = (t) => {
+    isPlaying = false;
+    playTime = t;
+    cam.x = 0.5; cam.y = 0.5; cam.zoom = 1.0; cam.vx = 0; cam.vy = 0; cam.vz = 0;
+    const steps = Math.max(1, Math.round(t * 60));
+    const saveT = playTime;
+    for (let i = 0; i <= steps; i++) {
+      playTime = i / 60;
+      stepSpring(1 / 60);
+    }
+    playTime = saveT;
+    renderComposite();
+  };
+
+  rebuildTimeline();
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (isPlaying) {
+      if (mode === "demo") {
+        playTime = (playTime + dt) % duration;
+      } else if (userVideo.readyState >= 2) {
+        playTime = userVideo.currentTime;
+      }
+    }
+    stepSpring(dt);
+    renderComposite();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
