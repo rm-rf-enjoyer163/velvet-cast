@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+*.mp4
+*.webm
+!docs/*.mp4
+out/
+.DS_Store
+Thumbs.db
