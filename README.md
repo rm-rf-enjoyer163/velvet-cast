@@ -5,33 +5,57 @@
 [![Release](https://img.shields.io/github/v/release/rm-rf-enjoyer163/velvet-cast?color=111111&label=release)](https://github.com/rm-rf-enjoyer163/velvet-cast/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-111111.svg)](LICENSE)
 
-**Free, open-source Screen Studio alternative rewritten in Rust — single native binary, zero Python, zero Electron, zero watermarks, $0/mo.**
+**The 1 MB headless Rust Screen Studio engine + AI Agent Skill + zero-install Browser Studio. No 200 MB Electron app, no Python, no watermarks, $0/mo.**
 
-Record or drop any screen capture, apply critically-damped **spring-physics auto-zoom** on clicks, wrap it in a monochrome studio backdrop with SDF-antialiased rounded corners and soft shadows, and export **60fps H.264 MP4** across all CPU cores via `rayon`.
+Built for **AI coding agents, CI pipelines, and developers** who want 60fps spring-physics auto-zoom product demos in seconds without installing a 200 MB Electron desktop editor.
+
+```bash
+# Install as an AI Agent Skill (Claude Code, Cursor, Codex, Antigravity, OpenCode)
+npx skills add rm-rf-enjoyer163/velvet-cast
+```
 
 **[Open the Live Browser Studio (zero install, 100% local) →](https://rm-rf-enjoyer163.github.io/velvet-cast/)**
 
 ![velvet-cast live demo](docs/demo.gif)
 
+## Why velvet-cast?
+
+| | **velvet-cast (Rust v2)** | Typical Electron Alternatives | Screen Studio |
+| --- | --- | --- | --- |
+| **Binary Size** | **1.0 MB `.exe` / 425 KB macOS / 477 KB Linux** | 150 – 260 MB installer | macOS-only app |
+| **Headless CLI / CI / Docker** | **Native** (no GUI/X11 required) | Desktop GUI | Desktop GUI |
+| **Zero-Install Web Studio** | **Yes** (100% local in browser) | No | No |
+| **AI Agent Skill (`SKILL.md`)** | **Included** (`npx skills add`) | Varies | No |
+| **Price & License** | **$0/mo (MIT)** | Free | $29/mo |
+
 ## What's Inside
 
-- **Single Native Rust Binary (`v2.0.0`)** — zero runtime dependencies (no Python, no Node, no Electron). Multi-core parallel RGB24 bilinear resampling & compositing via `rayon`, SDF-antialiased rounded frames, 3-pass separable Gaussian drop shadows, and constant-RAM FFmpeg streaming.
-- **Native Windows 60Hz Click Recorder** — captures desktop video via FFmpeg `gdigrab` while polling OS-level Win32 `user32` cursor & click telemetry (`GetCursorPos` / `GetAsyncKeyState`), automatically merging rapid click clusters into smooth spring camera holds.
-- **100% Local Browser Studio ([docs/index.html](docs/index.html))** — record via `getDisplayMedia` or drag-and-drop any `.mp4`/`.webm` right in Chrome/Edge/Arc, click anywhere on the canvas to drop spring zoom keyframes, and export 60fps video or keyframes JSON with zero cloud uploads.
+- **Single Native Rust Binary (`v2.0+`)** — zero runtime dependencies (only `ffmpeg` on `PATH`). Multi-core parallel RGB24 bilinear resampling & compositing via `rayon`, SDF-antialiased rounded frames, 3-pass separable Gaussian drop shadows, specular bezel, and constant-RAM FFmpeg streaming.
+- **Official Agent Skill ([`skills/velvet-cast/SKILL.md`](skills/velvet-cast/SKILL.md))** — drop straight into Claude Code, Cursor, Codex, or Antigravity so your agent can record a Playwright session or polish any raw `.mp4`/`.webm` into a 60fps spring-zoom demo automatically. Includes zero-dependency auto-fetcher (`ensure-binary.mjs`).
+- **Native Windows 60Hz Click Recorder** — captures desktop video via FFmpeg `gdigrab` while polling OS-level Win32 `user32` cursor & click telemetry (`GetCursorPos` / `GetAsyncKeyState`), merging rapid click clusters into smooth spring camera holds.
+- **100% Local Browser Studio ([`docs/index.html`](docs/index.html))** — record via `getDisplayMedia` or drag-and-drop any `.mp4`/`.webm` right in Chrome/Edge/Arc, click anywhere on the canvas to drop spring zoom keyframes, and export 60fps video or keyframes JSON with zero cloud uploads.
 
 ## Quick Start
 
-### Option A — Download Prebuilt Binary (No Rust/Python Needed)
+### Option A — Use with your AI Coding Agent
+
+```bash
+npx skills add rm-rf-enjoyer163/velvet-cast
+```
+
+Then ask your agent: *"Turn `raw.mp4` into a 60fps spring-zoom demo video with velvet-cast"* or *"Record a Playwright demo of `http://localhost:3000` and render it with velvet-cast."*
+
+### Option B — Download Prebuilt Binary (~1 MB)
 
 Grab the standalone executable from **[GitHub Releases](https://github.com/rm-rf-enjoyer163/velvet-cast/releases)** (`velvet-cast-windows-x86_64.exe`, `velvet-cast-macos-aarch64.tar.gz`, `velvet-cast-linux-x86_64.tar.gz`) — only `ffmpeg` on `PATH` is required.
 
-### Option B — Install via Cargo
+### Option C — Install via Cargo
 
 ```bash
 cargo install --git https://github.com/rm-rf-enjoyer163/velvet-cast
 ```
 
-### Option C — Instant Browser Studio
+### Option D — Instant Browser Studio
 
 Open **[rm-rf-enjoyer163.github.io/velvet-cast](https://rm-rf-enjoyer163.github.io/velvet-cast/)** — preloads an interactive 60fps demo so you can test the spring camera immediately.
 
@@ -44,7 +68,7 @@ velvet-cast record --out raw.mp4 --events clicks.json --fps 60
 # Press Ctrl+C when done
 ```
 
-Render polished 60fps H.264 BT.709 MP4 (Windows / macOS / Linux):
+Render polished 60fps H.264 BT.709 MP4 (Windows / macOS / Linux / CI):
 
 ```bash
 velvet-cast render raw.mp4 \
